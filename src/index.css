@@ -1,14 +1,39 @@
+/* 방향: 관광지 안내 갈색 도로 표지판. 표지 갈색 · 아스팔트 회색 · 고속도로 초록 · 안전 노랑 */
 :root {
-  font: 16px/1.5 system-ui, 'Segoe UI', 'Malgun Gothic', Roboto, sans-serif;
+  --sign: #4a2e1f;
+  --sign-soft: #6b4a37;
+  --asphalt: #eceeef;
+  --road-green: #00694b;
+  --yellow: #f7c600;
+  --ink: #241a14;
+  --muted: #5b524c;
+  --line: #cfd3d5;
+
+  --display: 'Black Han Sans', 'Noto Sans KR', sans-serif;
+  --body: 'IBM Plex Sans KR', 'Noto Sans KR', system-ui, 'Malgun Gothic', sans-serif;
+
+  font: 16px/1.55 var(--body);
   color-scheme: light;
-  color: #111827;
-  background: #f9fafb;
+  color: var(--ink);
+  background: var(--asphalt);
 }
 
 body {
   margin: 0;
 }
 
+#root {
+  min-height: 100svh;
+}
+
 button {
   font: inherit;
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px var(--sign);
 }
