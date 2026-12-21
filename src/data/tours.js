@@ -11,6 +11,23 @@ export const TYPE_NAMES = { 12: '관광지', 14: '문화시설', 15: '축제공�
 
 const clean = (value) => (typeof value === 'string' ? value.trim() : '')
 
+const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' }
+
+// 설명 글에 섞여 올 수 있는 HTML을 일반 글로 바꾼다. 줄바꿈 태그는 줄바꿈으로 남긴다.
+export function cleanText(value) {
+  return clean(value)
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (m) => ENTITIES[m])
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+// 이미지 주소가 http://로 오면 https 사이트에서 막히므로 https://로 바꾼다.
+export function secureUrl(value) {
+  return clean(value).replace(/^http:\/\//i, 'https://')
+}
+
 // API 응답 한 건을 화면에서 쓰는 모양으로 바꾼다. 값이 비어 있어도 안전하게 처리한다.
 export function normalizeTour(item) {
   const areacode = clean(item.areacode)
@@ -21,8 +38,8 @@ export function normalizeTour(item) {
     category: TYPE_NAMES[Number(clean(item.contenttypeid))] || '',
     address: clean(item.addr1),
     tel: clean(item.tel),
-    image: clean(item.firstimage),
-    description: clean(item.overview),
+    image: secureUrl(item.firstimage),
+    description: cleanText(item.overview),
   }
 }
 
