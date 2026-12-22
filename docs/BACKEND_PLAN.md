@@ -164,7 +164,7 @@ FastAPI (Render) ──────► 한국관광공사 TourAPI
 |---|---|
 | 서버 | FastAPI, Uvicorn |
 | 검증·설정 | Pydantic, pydantic-settings |
-| DB | SQLAlchemy 2, Alembic, psycopg |
+| DB | SQLAlchemy 2, psycopg. 테이블 변경은 `migrations/`의 SQL로 관리 (로컬은 SQLite) |
 | 외부 호출 | httpx |
 | 사진 | Pillow, python-multipart, Supabase Storage |
 | 보안 | argon2-cffi, PyJWT |
@@ -193,7 +193,7 @@ TourAPI 응답은 서버 메모리에 캐시한다(목록 1시간, 상세·지�
 | FastAPI(Render) | `TOUR_API_KEY`, `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ADMIN_PASSWORD`, `JWT_SECRET`, `IP_HASH_SALT`, `ALLOWED_ORIGINS` |
 | 화면(Cloudflare) | `VITE_API_URL` |
 
-값은 `.env`(커밋 금지)와 각 서비스의 설정 화면에 직접 넣는다. `.gitignore`에 `backend/.env`를 추가해야 한다(지금 규칙 `*.local`에는 걸리지 않는다).
+값은 `.env`(커밋 금지)와 각 서비스의 설정 화면에 직접 넣는다.
 
 ## 9. 개발 단계
 
@@ -206,6 +206,8 @@ TourAPI 응답은 서버 메모리에 캐시한다(목록 1시간, 상세·지�
 | 5 | 사진 첨부, 공감, 여행지 연결 | 여행지 상세에 관련 글 표시 |
 | 6 | 신고, 관리자 화면, 도배 방지 | 신고한 글을 관리자가 숨김 처리 |
 | 7 | Render·Supabase·Cloudflare 배포 | 배포 주소에서 전체 흐름 확인 |
+
+**진행 상황(2026-12-22):** 1~6단계 구현. Supabase 프로젝트 `myhome`(서울)에 테이블과 사진 저장소를 만들었고, `backend/.env`에 접속 정보를 넣으면 연결된다. 7단계(배포)는 남았다. 배포 때는 `react-router` 주소가 새로고침해도 열리는지와, 프록시 뒤에서 실제 방문자 IP를 받는지(Uvicorn `--proxy-headers`)를 확인한다.
 
 ## 10. 무료 요금제에서 알아둘 점
 

@@ -10,13 +10,15 @@
 **30대 직장인 커플.** 금요일 저녁에 이번 주말 갈 곳을 빠르게 찾아보고, 후보를 찜해 두었다가 함께 비교하려는 상황.
 
 ## 3. 현재 범위
-React + Vite 프론트엔드. 한국관광공사 TourAPI(KorService2)를 중간 서버를 거쳐 호출한다. API 구조는 `docs/api-preview.html` 참고.
+React + Vite 화면(`frontend/`)과 FastAPI 서버(`backend/`). 여행지 정보는 한국관광공사 TourAPI, 익명 게시판 데이터는 Supabase에 둔다([백엔드 기획](BACKEND_PLAN.md)).
 
 | # | 기능 | 동작 |
 |---|---|---|
 | 1 | 검색 | 지역 이름(예: 부산)이면 그 지역 목록, 그 밖의 검색어는 **관광지 이름** 검색. 결과 건수 표시. 12곳씩 "더 보기" |
 | 2 | 상세보기 | 카드를 누르면 이미지·지역·이름·설명과 **분류·주소·전화**를 보여 준다. 설명은 상세 API로 따로 받는다. 비어 있는 항목은 줄을 숨김 |
 | 3 | 찜하기 | 하트로 찜 추가·해제, "찜한 여행지" 탭에서 모아보기(이름·지역·주소 검색). 브라우저(localStorage)에 저장 |
+
+게시판: 말머리(후기·질문·추천·자유), 비밀번호로 수정·삭제, 댓글, 공감, 신고, 사진 3장, 여행지 연결, 관리자 화면.
 
 ## 4. 데이터 흐름
 - 브라우저 → `/api/places` → FastAPI(`backend/`) → TourAPI. 인증키 `TOUR_API_KEY`는 서버에서만 붙인다. 실행 방법은 `backend/README.md`.
@@ -48,7 +50,7 @@ React + Vite 프론트엔드. 한국관광공사 TourAPI(KorService2)를 중간 
 - 주소 검색
 
 ## 8. 배포
-GitHub 저장소(`zeni1414/myhome`)의 화면은 Cloudflare Pages에, FastAPI(`backend/`)는 Render에 배포한다([백엔드 기획](BACKEND_PLAN.md)). 화면에는 `VITE_API_URL`, 서버에는 `TOUR_API_KEY`와 `ALLOWED_ORIGINS`를 설정한다. 빌드 명령 `npm run build`, 출력 폴더 `dist`. **아직 배포하지 않았다.**
+GitHub 저장소(`zeni1414/myhome`)의 화면은 Cloudflare Pages에, FastAPI(`backend/`)는 Render에 배포한다([백엔드 기획](BACKEND_PLAN.md)). 화면에는 `VITE_API_URL`, 서버에는 `TOUR_API_KEY`와 `ALLOWED_ORIGINS`를 설정한다. Cloudflare 루트 폴더 `frontend`, 빌드 명령 `npm run build`, 출력 폴더 `dist`. **아직 배포하지 않았다.**
 
 ## 9. 알려진 한계
 - 찜은 기기·브라우저를 바꾸면 사라진다. 저장 키는 `myhome-liked-v3`이며 값은 여행지 정보 배열이다(찜한 시점의 정보).

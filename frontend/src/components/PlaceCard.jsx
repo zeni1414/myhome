@@ -15,7 +15,7 @@ export default function PlaceCard({ place, liked, onOpen, onToggleLike }) {
       </button>
       <button
         className={`like ${liked ? 'on' : ''}`}
-        onClick={() => onToggleLike(place.id)}
+        onClick={() => onToggleLike(place)}
         aria-pressed={liked}
         aria-label={liked ? `${place.name} 찜 해제` : `${place.name} 찜하기`}
       >

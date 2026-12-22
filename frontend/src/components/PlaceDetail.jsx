@@ -3,7 +3,7 @@ import { fetchPlaceDetail } from '../data/tours.js'
 import PlaceImage from './PlaceImage.jsx'
 import HeartIcon from './HeartIcon.jsx'
 
-export default function PlaceDetail({ place, liked, onBack, onToggleLike }) {
+export default function PlaceDetail({ place, liked, onBack, onToggleLike, children }) {
   const [attempt, setAttempt] = useState(0)
   const [detail, setDetail] = useState({ attempt: -1, data: null, error: '' })
 
@@ -36,7 +36,7 @@ export default function PlaceDetail({ place, liked, onBack, onToggleLike }) {
         </div>
         <button
           className={`like big ${liked ? 'on' : ''}`}
-          onClick={() => onToggleLike(place.id)}
+          onClick={() => onToggleLike({ ...place, image, tel })}
           aria-pressed={liked}
         >
           <HeartIcon size={22} />
@@ -76,6 +76,7 @@ export default function PlaceDetail({ place, liked, onBack, onToggleLike }) {
           )}
         </dl>
       )}
+      {children}
     </article>
   )
 }

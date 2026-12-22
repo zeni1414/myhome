@@ -1,21 +1,35 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from starlette.exceptions import HTTPException
 
 from app.config import get_settings
-from app.routers import places
+from app.db import init_db
+from app.routers import admin, comments, places, posts, reports
+from app.services.storage import UPLOAD_DIR
 from app.services.tour_api import TourApiError
 
-app = FastAPI(title="myhome API")
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    init_db()
+    yield
+
+
+app = FastAPI(title="myhome API", lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-app.include_router(places.router)
+for module in (places, posts, comments, reports, admin):
+    app.include_router(module.router)
+# Supabase를 연결하지 않았을 때 첨부 사진을 내려준다.
+app.mount("/api/uploads", StaticFiles(directory=UPLOAD_DIR, check_dir=False), name="uploads")
 
 
 # 화면이 기대하는 오류 형식은 {"error": "..."} 하나다.

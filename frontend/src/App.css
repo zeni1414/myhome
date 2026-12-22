@@ -79,3 +79,71 @@
   .detail-img { height: 220px; }
   .detail h2 { font-size: 36px; }
 }
+
+/* 상단 메뉴 */
+.brand { text-decoration: none; }
+.menu { display: flex; gap: 6px; }
+.menu a { padding: 6px 16px; border-radius: 6px; color: var(--sign); font-weight: 700; text-decoration: none; }
+.menu a.active { background: var(--sign); color: #fff; }
+
+/* 게시판 공통 */
+.narrow { width: 100%; max-width: 880px; margin: 0 auto; padding: 24px 24px 56px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; flex: 1; }
+.detail-wrap { flex: 1; display: flex; flex-direction: column; }
+.page-title { margin: 0; font-family: var(--display); font-weight: 400; font-size: 34px; color: var(--sign); }
+.section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.section-head h3, .comments h3 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 24px; color: var(--sign); }
+a.pill { display: inline-flex; align-items: center; box-sizing: border-box; text-decoration: none; }
+.pill.solid { background: var(--sign); color: #fff; }
+.start { align-self: flex-start; }
+.end { align-self: flex-end; }
+.muted { color: var(--muted); font-size: 14px; }
+.error { color: #a4231a; font-weight: 700; font-size: 15px; }
+.link { padding: 4px 6px; border: 0; background: none; color: var(--sign); font-size: 14px; text-decoration: underline; cursor: pointer; }
+.tabs { flex-wrap: wrap; align-self: flex-start; }
+.panel { background: #fff; border: 2px solid var(--line); border-radius: 6px; padding: 20px; display: flex; flex-direction: column; gap: 12px; }
+.panel label { font-weight: 700; color: var(--sign); }
+.field { box-sizing: border-box; min-height: 44px; padding: 8px 12px; font: inherit; color: var(--ink); background: #fff; border: 2px solid var(--line); border-radius: 6px; max-width: 100%; }
+.field.full { width: 100%; }
+.field.grow { flex: 1; min-width: 160px; }
+textarea.field { resize: vertical; }
+.inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.trap { position: absolute; left: -9999px; }
+
+/* 글 목록 */
+.rows { list-style: none; margin: 0; padding: 0; background: #fff; border: 2px solid var(--line); border-radius: 6px; }
+.rows li + li { border-top: 1px solid var(--line); }
+.rows a { display: flex; align-items: center; gap: 12px; padding: 14px 16px; color: inherit; text-decoration: none; }
+.rows a:hover { background: #f1e9e3; }
+.rows .plate { flex: none; }
+.row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.row-title { font-weight: 700; overflow-wrap: anywhere; }
+.tag { margin-left: 8px; padding: 0 6px; border: 1px solid var(--sign); border-radius: 4px; font-size: 12px; color: var(--sign); }
+.row-count { flex: none; }
+
+/* 글 상세·댓글 */
+.post h2 { margin: 10px 0 4px; font-size: 28px; color: var(--sign); overflow-wrap: anywhere; }
+.post-body { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.post img { max-width: 100%; border-radius: 6px; }
+.like.self { align-self: center; cursor: pointer; }
+.post-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.comments { display: flex; flex-direction: column; gap: 12px; }
+.comments ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.comments li { background: #fff; border: 2px solid var(--line); border-radius: 6px; padding: 12px 16px; }
+.comments li p { margin: 6px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.comment-actions { margin-left: auto; }
+.stories { display: flex; flex-direction: column; gap: 12px; }
+
+/* 글쓰기 */
+.picker { display: flex; flex-direction: column; gap: 8px; }
+.picker ul { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow: auto; border: 2px solid var(--line); border-radius: 6px; }
+.picker li button { width: 100%; text-align: left; padding: 8px 12px; border: 0; background: #fff; }
+.picker li button:hover { background: #f1e9e3; }
+.files { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px; }
+.files li { display: flex; align-items: center; gap: 6px; }
+.files img { width: 80px; height: 80px; object-fit: cover; border-radius: 6px; }
+
+@media (max-width: 600px) {
+  .rows a { flex-wrap: wrap; }
+  .row-count { width: 100%; }
+}
