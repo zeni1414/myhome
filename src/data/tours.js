@@ -1,46 +1,23 @@
-import raw from './mockTours.json'
+// FastAPI 백엔드 호출. TourAPI 데이터 변환은 서버(backend/app/services/places.py)가 한다.
 
-// TourAPI(KorService2) 지역 코드 → 지역 이름
-const AREA_NAMES = {
-  1: '서울', 2: '인천', 3: '대구', 4: '대전', 5: '광주', 6: '부산', 7: '울산', 8: '세종',
-  31: '경기', 32: '강원', 33: '충북', 34: '충남', 35: '경북', 36: '경남', 37: '전북', 38: '전남', 39: '제주',
+export const PAGE_SIZE = 12
+
+// 로컬에서는 비워 두고 Vite의 /api 프록시를 쓴다. 배포에서는 백엔드 주소를 넣는다.
+const API_URL = import.meta.env.VITE_API_URL ?? ''
+
+async function getJson(path, signal) {
+  const res = await fetch(`${API_URL}${path}`, { signal })
+  const data = await res.json().catch(() => null)
+  if (!res.ok || !data) throw new Error(data?.error || `요청에 실패했습니다. (HTTP ${res.status})`)
+  return data
 }
 
-// TourAPI 콘텐츠 유형 코드 → 이름
-export const TYPE_NAMES = { 12: '관광지', 14: '문화시설', 15: '축제공연행사', 39: '음식점' }
-
-const clean = (value) => (typeof value === 'string' ? value.trim() : '')
-
-const ENTITIES = { '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&nbsp;': ' ' }
-
-// 설명 글에 섞여 올 수 있는 HTML을 일반 글로 바꾼다. 줄바꿈 태그는 줄바꿈으로 남긴다.
-export function cleanText(value) {
-  return clean(value)
-    .replace(/<br\s*\/?>/gi, '\n')
-    .replace(/<[^>]*>/g, '')
-    .replace(/&(?:amp|lt|gt|quot|#39|nbsp);/g, (m) => ENTITIES[m])
-    .replace(/\n{3,}/g, '\n\n')
-    .trim()
+export function fetchPlaces({ keyword, page }, signal) {
+  const query = new URLSearchParams({ keyword, page, size: PAGE_SIZE })
+  return getJson(`/api/places?${query}`, signal)
 }
 
-// 이미지 주소가 http://로 오면 https 사이트에서 막히므로 https://로 바꾼다.
-export function secureUrl(value) {
-  return clean(value).replace(/^http:\/\//i, 'https://')
+// 설명(description)은 목록에 없어 상세를 따로 호출한다.
+export function fetchPlaceDetail(id, signal) {
+  return getJson(`/api/places/${encodeURIComponent(id)}`, signal)
 }
-
-// API 응답 한 건을 화면에서 쓰는 모양으로 바꾼다. 값이 비어 있어도 안전하게 처리한다.
-export function normalizeTour(item) {
-  const areacode = clean(item.areacode)
-  return {
-    id: clean(item.contentid),
-    name: clean(item.title) || '이름 없는 여행지',
-    region: AREA_NAMES[Number(areacode)] || '지역 정보 없음',
-    category: TYPE_NAMES[Number(clean(item.contenttypeid))] || '',
-    address: clean(item.addr1),
-    tel: clean(item.tel),
-    image: secureUrl(item.firstimage),
-    description: cleanText(item.overview),
-  }
-}
-
-export const places = (raw.items ?? []).map(normalizeTour).filter((p) => p.id)

@@ -1,0 +1,330 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TourAPI(KorService2) 미리보기</title>
+<style>
+  :root { --brown:#6b3f1d; --road:#3f4347; --yellow:#f4b400; --bg:#f4f2ee; --line:#ddd7cd; --text:#24211d; --sub:#6a645b; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:15px/1.65 "IBM Plex Sans KR","Malgun Gothic",sans-serif; }
+  header { background:var(--brown); color:#fff; padding:28px 20px; border-bottom:6px solid var(--yellow); }
+  .wrap { max-width:960px; margin:0 auto; }
+  h1 { margin:0 0 6px; font-size:26px; }
+  header p { margin:0; opacity:.85; }
+  nav { background:var(--road); position:sticky; top:0; z-index:2; padding:0 20px; }
+  nav .wrap { display:flex; gap:18px; overflow-x:auto; }
+  nav a { color:#fff; text-decoration:none; padding:11px 0; white-space:nowrap; font-size:14px; }
+  main { padding:8px 20px 60px; }
+  section { margin-top:34px; scroll-margin-top:56px; }
+  h2 { font-size:20px; border-left:8px solid var(--brown); padding-left:10px; margin:0 0 12px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:12px; }
+  code { font-family:Consolas,monospace; background:#efece6; padding:1px 5px; border-radius:4px; font-size:13px; }
+  pre { background:#26282b; color:#eee; padding:14px; border-radius:8px; overflow:auto; font:13px/1.55 Consolas,monospace; margin:8px 0 0; max-height:460px; }
+  .scroll { overflow-x:auto; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th,td { border-bottom:1px solid var(--line); padding:7px 8px; text-align:left; vertical-align:top; }
+  th { color:var(--sub); font-weight:600; white-space:nowrap; }
+  .flow { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; }
+  .flow .card { margin:0; }
+  .num { display:inline-block; background:var(--brown); color:#fff; border-radius:4px; padding:0 8px; font-size:13px; }
+  label { display:block; font-size:13px; color:var(--sub); margin-bottom:3px; }
+  input,select { width:100%; padding:8px; border:1px solid #bdb6aa; border-radius:6px; font:inherit; background:#fff; }
+  .form { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:10px; margin-top:12px; }
+  button { background:var(--brown); color:#fff; border:0; border-radius:6px; padding:9px 18px; font:inherit; cursor:pointer; margin:12px 8px 0 0; }
+  button.ghost { background:#fff; color:var(--brown); border:1px solid var(--brown); }
+  .url { word-break:break-all; background:#efece6; border-radius:6px; padding:10px; font:13px Consolas,monospace; margin-top:12px; }
+  .warn { border-left:5px solid var(--yellow); }
+  .results { display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:10px; margin-top:12px; }
+  .item { border:1px solid var(--line); border-radius:8px; overflow:hidden; background:#fff; }
+  .item img,.item .noimg { width:100%; height:110px; object-fit:cover; display:flex; align-items:center; justify-content:center; background:#e7e3dc; color:var(--sub); font-size:13px; }
+  .item div.body { padding:8px 10px; font-size:13px; }
+  .item b { display:block; font-size:14px; }
+  #status { margin:12px 0 0; font-weight:600; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>한국관광공사 국문 관광정보 서비스_GW 미리보기</h1>
+  <p>API 구조와 사용법 · 공공데이터포털 명세(데이터 번호 15101578) 기준, 2026-12-22 확인</p>
+</div></header>
+<nav><div class="wrap">
+  <a href="#base">기본 정보</a><a href="#flow">호출 순서</a><a href="#endpoints">기능 목록</a><a href="#try">직접 호출</a>
+  <a href="#response">응답 구조</a><a href="#app">우리 앱에 연결</a><a href="#errors">오류·주의</a>
+</div></nav>
+<main class="wrap">
+
+<section id="base">
+  <h2>기본 정보</h2>
+  <div class="card scroll"><table>
+    <tr><th>Base URL</th><td><code>https://apis.data.go.kr/B551011/KorService2</code></td></tr>
+    <tr><th>방식</th><td>REST, 모두 <code>GET</code>. 기본 응답은 XML, <code>_type=json</code>을 붙이면 JSON</td></tr>
+    <tr><th>비용·트래픽</th><td>무료. 개발계정 1,000건, 운영계정은 활용사례 등록 후 증가 신청</td></tr>
+    <tr><th>승인</th><td>개발단계 자동승인, 운영단계 심의승인</td></tr>
+    <tr><th>브라우저 직접 호출</th><td>가능 (CORS 허용 헤더 확인함)</td></tr>
+  </table></div>
+  <div class="card scroll"><b>모든 요청에 공통으로 붙이는 값</b><table>
+    <tr><th>파라미터</th><th>필수</th><th>설명</th></tr>
+    <tr><td><code>serviceKey</code></td><td>필수</td><td>공공데이터포털에서 발급받은 인증키</td></tr>
+    <tr><td><code>MobileOS</code></td><td>필수</td><td><code>ETC</code>(웹) · <code>IOS</code> · <code>AND</code> · <code>WIN</code></td></tr>
+    <tr><td><code>MobileApp</code></td><td>필수</td><td>서비스 이름 (예: <code>myhome</code>)</td></tr>
+    <tr><td><code>_type</code></td><td></td><td><code>json</code></td></tr>
+    <tr><td><code>numOfRows</code> · <code>pageNo</code></td><td></td><td>한 페이지 결과 수 · 페이지 번호</td></tr>
+  </table></div>
+</section>
+
+<section id="flow">
+  <h2>호출 순서</h2>
+  <div class="flow">
+    <div class="card"><span class="num">1</span> <b>코드 조회</b><br><code>ldongCode2</code>(지역), <code>lclsSystmCode2</code>(분류)로 코드와 이름을 받습니다.</div>
+    <div class="card"><span class="num">2</span> <b>목록 조회</b><br><code>areaBasedList2</code> 또는 <code>searchKeyword2</code>로 카드에 쓸 정보를 받습니다.</div>
+    <div class="card"><span class="num">3</span> <b>상세 조회</b><br>목록의 <code>contentid</code>로 <code>detailCommon2</code>를 호출해 설명(<code>overview</code>)을 받습니다.</div>
+    <div class="card"><span class="num">4</span> <b>추가 정보</b><br><code>detailIntro2</code>(영업시간·주차), <code>detailImage2</code>(사진 여러 장)</div>
+  </div>
+</section>
+
+<section id="endpoints">
+  <h2>기능 목록</h2>
+  <p>파라미터의 <b>*</b>는 필수입니다. 공통 값은 생략했고, 삭제 예정인 <code>areaCode</code> · <code>sigunguCode</code> · <code>cat1~3</code>도 뺐습니다.</p>
+  <div class="card scroll"><table id="ep"><tr><th>기능</th><th>경로</th><th>주요 파라미터</th></tr></table></div>
+  <div class="card scroll"><b>자주 쓰는 값</b><table>
+    <tr><td><code>contentTypeId</code></td><td>12 관광지 · 14 문화시설 · 15 축제공연행사 · 25 여행코스 · 28 레포츠 · 32 숙박 · 38 쇼핑 · 39 음식점</td></tr>
+    <tr><td><code>arrange</code></td><td>A 제목순 · C 수정일순 · D 생성일순</td></tr>
+    <tr><td><code>lDongRegnCd</code></td><td>법정동 시도코드. 값은 <code>ldongCode2</code>로 받아 쓰세요. <code>lDongSignguCd</code>는 시도코드와 함께만 쓸 수 있습니다.</td></tr>
+    <tr><td><code>radius</code></td><td>위치기반 조회 반경(m), 최대 20000</td></tr>
+  </table></div>
+</section>
+
+<section id="try">
+  <h2>직접 호출해 보기</h2>
+  <div class="card warn">인증키는 <b>마이페이지 → 활용신청 현황 → 이 서비스</b>에서 <b>일반 인증키(Decoding)</b>를 복사해 아래 칸에 직접 붙여 넣으세요. 키는 저장하지 않으며 새로고침하면 지워집니다. 화면 공유나 캡처 때는 노출에 주의하세요.</div>
+  <div class="card">
+    <label for="key">인증키 (Decoding)</label><input id="key" type="password" autocomplete="off">
+    <div class="form">
+      <div><label for="op">기능</label><select id="op"></select></div>
+    </div>
+    <div class="form" id="params"></div>
+    <div class="url" id="url"></div>
+    <button id="send">호출하기</button><button id="sample" class="ghost">키 없이 예시 응답 보기</button>
+    <div id="status" role="status"></div>
+    <div class="results" id="cards"></div>
+    <pre id="out">아직 호출하지 않았습니다.</pre>
+  </div>
+</section>
+
+<section id="response">
+  <h2>응답 구조</h2>
+  <div class="card">
+    <pre>{
+  "response": {
+    "header": { "resultCode": "0000", "resultMsg": "OK" },
+    "body": {
+      "items": { "item": [ { ... }, { ... } ] },
+      "numOfRows": 10,
+      "pageNo": 1,
+      "totalCount": 123
+    }
+  }
+}</pre>
+    <p>결과가 0건이면 <code>items</code>가 빈 문자열(<code>""</code>)로 올 수 있어서, <code>[].concat(body.items?.item ?? [])</code>처럼 안전하게 꺼냅니다.</p>
+  </div>
+  <div class="card scroll"><table>
+    <tr><th>기능</th><th>주요 응답 필드</th></tr>
+    <tr><td><code>areaBasedList2</code><br><code>searchKeyword2</code></td><td>contentid, contenttypeid, title, addr1, addr2, zipcode, tel, firstimage(원본), firstimage2(썸네일), mapx, mapy, lDongRegnCd, lDongSignguCd, lclsSystm1~3, cpyrhtDivCd, createdtime, modifiedtime</td></tr>
+    <tr><td><code>searchFestival2</code></td><td>위 필드 + eventstartdate, eventenddate, progresstype, festivaltype</td></tr>
+    <tr><td><code>detailCommon2</code></td><td>위 필드 + <b>overview</b>(개요), homepage, telname</td></tr>
+    <tr><td><code>detailImage2</code></td><td>originimgurl, smallimageurl, imgname, serialnum, cpyrhtDivCd</td></tr>
+    <tr><td><code>ldongCode2</code></td><td>code, name, rnum</td></tr>
+    <tr><td><code>detailIntro2</code><br>관광지 12</td><td>infocenter, usetime, restdate, parking, useseason, expguide, chkpet, chkbabycarriage</td></tr>
+    <tr><td>문화시설 14</td><td>infocenterculture, usetimeculture, restdateculture, usefee, parkingculture, spendtime</td></tr>
+    <tr><td>축제 15</td><td>eventplace, eventstartdate, eventenddate, playtime, usetimefestival, program, sponsor1</td></tr>
+    <tr><td>음식점 39</td><td>firstmenu, treatmenu, opentimefood, restdatefood, parkingfood, infocenterfood, packing</td></tr>
+  </table></div>
+</section>
+
+<section id="app">
+  <h2>우리 앱(myhome)에 연결하기</h2>
+  <div class="card warn">이 절은 <b>연동 전에 쓴 검토 내용</b>입니다. 지금은 FastAPI 백엔드(<code>backend/</code>)가 TourAPI를 호출하며, 인증키는 <code>backend/.env</code>에만 둡니다. 아래의 <code>VITE_TOUR_API_KEY</code> 예시는 따라 하지 마세요. 실행 방법은 <code>backend/README.md</code>를 보세요.</div>
+  <div class="card scroll"><b>지금 코드에서 바꿔야 할 점</b><table>
+    <tr><th>대상</th><th>내용</th></tr>
+    <tr><td>지역 이름</td><td><code>src/data/tours.js</code>는 <code>areacode</code>로 지역을 정합니다. 이 필드는 <b>삭제 예정</b>이므로 <code>lDongRegnCd</code> + <code>ldongCode2</code>로 바꿔야 합니다.</td></tr>
+    <tr><td>설명</td><td>목록에는 <code>overview</code>가 없습니다. 상세 화면을 열 때 <code>detailCommon2</code>를 따로 호출합니다.</td></tr>
+    <tr><td>찜 목록</td><td>지금은 전체 목록에 있는 id만 남깁니다. 페이지 단위로 받으면 찜이 지워질 수 있어 수정이 필요합니다.</td></tr>
+    <tr><td>검색</td><td>받아 둔 목록을 거르는 대신 <code>searchKeyword2</code>를 호출합니다.</td></tr>
+    <tr><td>화면</td><td>로딩 중, 불러오기 실패 화면이 필요합니다.</td></tr>
+  </table></div>
+  <div class="card">
+    <b>프로젝트 루트의 <code>.env.local</code></b> (<code>.gitignore</code>의 <code>*.local</code>에 걸려 커밋되지 않습니다)
+    <pre>VITE_TOUR_API_KEY=여기에_Decoding_인증키</pre>
+    <b>호출 함수 예시</b>
+    <pre>const BASE = 'https://apis.data.go.kr/B551011/KorService2'
+
+export async function tourApi(operation, params = {}) {
+  const query = new URLSearchParams({
+    serviceKey: import.meta.env.VITE_TOUR_API_KEY, // URLSearchParams가 인코딩합니다
+    MobileOS: 'ETC',
+    MobileApp: 'myhome',
+    _type: 'json',
+    ...params,
+  })
+  const res = await fetch(`${BASE}/${operation}?${query}`)
+  const data = await res.json() // 키 오류는 XML로 올 수도 있어 실패하면 catch에서 처리
+  if (data.response?.header?.resultCode !== '0000') {
+    throw new Error(
+      data.response?.header?.resultMsg ?? data.resultMsg ??
+      data.OpenAPI_ServiceResponse?.cmmMsgHeader?.errMsg ?? '알 수 없는 오류')
+  }
+  const body = data.response.body
+  return { items: [].concat(body.items?.item ?? []), total: body.totalCount }
+}
+
+// 사용
+const list = await tourApi('areaBasedList2', { contentTypeId: 12, numOfRows: 12, pageNo: 1, arrange: 'C' })
+const [detail] = (await tourApi('detailCommon2', { contentId: list.items[0].contentid })).items</pre>
+  </div>
+  <div class="card warn"><b>배포 전에 꼭 확인</b><br><code>VITE_</code> 값은 빌드 결과물에 그대로 들어가 방문자가 볼 수 있습니다. 커밋을 막아도 마찬가지입니다. Cloudflare에 배포할 때는 Pages Functions(또는 Worker)가 키를 가지고 대신 호출하도록 하는 편이 안전합니다.</div>
+</section>
+
+<section id="errors">
+  <h2>오류와 주의사항</h2>
+  <div class="card scroll"><table>
+    <tr><th>코드 / 메시지</th><th>뜻과 조치</th></tr>
+    <tr><td><code>20</code> SERVICE_KEY_IS_NULL 등 접근거부</td><td>키가 없거나 활용 권한이 없음. 활용신청 상태 확인 (키 없이 호출해 확인함: HTTP 401)</td></tr>
+    <tr><td><code>30</code> SERVICE_KEY_IS_NOT_REGISTERED_ERROR</td><td>등록되지 않은 키. Encoding/Decoding을 잘못 쓰지 않았는지, 발급 직후라 반영 전인지 확인 (틀린 키로 확인함: HTTP 403)</td></tr>
+    <tr><td><code>22</code> 요청 제한 초과</td><td>트래픽 한도 초과</td></tr>
+    <tr><td><code>31</code> 활용기간 만료</td><td>마이페이지에서 연장 신청</td></tr>
+    <tr><td>파라미터 오류</td><td>필수값 누락이나 이름 오타. <code>resultMsg</code> 확인 (대소문자를 구분합니다. <code>mapX</code>는 요청, <code>mapx</code>는 응답)</td></tr>
+  </table></div>
+  <div class="card">
+    <b>이미지 저작권</b> <code>cpyrhtDivCd</code>가 <code>Type1</code>이면 출처 표시, <code>Type3</code>이면 출처 표시 + 변경 금지입니다. 인격권을 침해하는 용도나 기업 CI·BI로는 쓸 수 없습니다.<br>
+    <b>이미지 주소</b> <code>http://</code>로 올 수 있어 <code>https://</code>로 바꿉니다(지금 <code>secureUrl()</code>이 처리). 이미지가 빈 값인 항목도 있습니다.
+  </div>
+</section>
+</main>
+
+<script>
+const BASE = 'https://apis.data.go.kr/B551011/KorService2'
+const AREA = 'lDongRegnCd,lDongSignguCd,lclsSystm1,lclsSystm2,lclsSystm3'
+// [경로, 이름, 파라미터]
+const OPS = [
+  ['areaBasedList2','지역기반 목록',`arrange,contentTypeId,${AREA},modifiedtime`],
+  ['searchKeyword2','키워드 검색',`keyword*,arrange,${AREA}`],
+  ['locationBasedList2','위치기반 목록',`mapX*,mapY*,radius*,arrange,contentTypeId,${AREA},modifiedtime`],
+  ['searchFestival2','행사 검색',`eventStartDate*,eventEndDate,arrange,${AREA},modifiedtime`],
+  ['searchStay2','숙박 검색',`lDongRegnCd*,arrange,lDongSignguCd,lclsSystm1,lclsSystm2,lclsSystm3,modifiedtime`],
+  ['detailCommon2','공통 상세','contentId*'],
+  ['detailIntro2','소개 상세','contentId*,contentTypeId*'],
+  ['detailInfo2','반복 상세','contentId*,contentTypeId*'],
+  ['detailImage2','이미지','contentId*,imageYN'],
+  ['detailPetTour2','반려동물 동반','contentId'],
+  ['ldongCode2','법정동(지역) 코드','lDongRegnCd,lDongListYn'],
+  ['lclsSystmCode2','분류체계 코드','lclsSystm1,lclsSystm2,lclsSystm3,lclsSystmListYn'],
+  ['areaBasedSyncList2','동기화 목록',`showflag,arrange,contentTypeId,${AREA},modifiedtime,oldContentid`],
+  ['barrierFreeList2','무장애 목록',`arrange,contentTypeId,${AREA},modifiedtime,isAccessibleTourism`],
+  ['barrierFreeDetail2','무장애 상세','contentId*'],
+  ['barrierFreeImage2','무장애 이미지','contentId*'],
+  ['areaCode2','지역코드 (삭제 예정 체계)','areaCode'],
+  ['categoryCode2','서비스분류코드 (삭제 예정 체계)','contentTypeId,cat1,cat2,cat3'],
+]
+const DEFAULTS = { keyword:'경복궁', contentId:'126508', contentTypeId:'12', mapX:'126.9769', mapY:'37.5796', radius:'1000', eventStartDate:'20261201' }
+// 처음 선택했을 때 비워 두어야 전체 결과가 나오는 값
+const BLANK_IN = { areaBasedList2:['contentTypeId'], areaBasedSyncList2:['contentTypeId'], barrierFreeList2:['contentTypeId'], categoryCode2:['contentTypeId'] }
+
+const $ = (id) => document.getElementById(id)
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n }
+
+for (const [path, name, params] of OPS) {
+  const tr = el('tr')
+  const code = el('td'); code.append(el('code', path))
+  tr.append(el('td', name), code, el('td', params.replaceAll(',', ', ')))
+  $('ep').append(tr)
+  $('op').append(new Option(`${name} (${path})`, path))
+}
+
+function values() {
+  const p = { numOfRows: $('p_numOfRows').value, pageNo: $('p_pageNo').value }
+  for (const input of $('params').querySelectorAll('input')) if (input.value.trim()) p[input.dataset.name] = input.value.trim()
+  return p
+}
+function buildUrl(key) {
+  const q = new URLSearchParams({ serviceKey: key, MobileOS: 'ETC', MobileApp: 'myhome', _type: 'json', ...values() })
+  return `${BASE}/${$('op').value}?${q}`
+}
+function showUrl() { $('url').textContent = buildUrl('인증키').replace(encodeURIComponent('인증키'), '{인증키}') }
+
+function renderForm() {
+  const op = $('op').value
+  const names = OPS.find((o) => o[0] === op)[2].split(',')
+  $('params').textContent = ''
+  for (const raw of [...names, 'numOfRows', 'pageNo']) {
+    const name = raw.replace('*', '')
+    const box = el('div'), label = el('label', raw), input = el('input')
+    input.id = 'p_' + name; label.htmlFor = input.id; input.dataset.name = name
+    if (name === 'numOfRows') input.value = '6'
+    else if (name === 'pageNo') input.value = '1'
+    else if (!(BLANK_IN[op] || []).includes(name)) input.value = DEFAULTS[name] ?? ''
+    input.addEventListener('input', showUrl)
+    box.append(label, input); $('params').append(box)
+  }
+  showUrl()
+}
+
+function showData(data, note) {
+  $('out').textContent = JSON.stringify(data, null, 2)
+  $('cards').textContent = ''
+  const header = data.response?.header
+  if (header?.resultCode !== '0000') {
+    $('status').textContent = '실패: ' + (header?.resultMsg ?? data.resultMsg ?? data.OpenAPI_ServiceResponse?.cmmMsgHeader?.errMsg ?? '알 수 없는 오류')
+    return
+  }
+  const body = data.response.body
+  const items = [].concat(body.items?.item ?? [])
+  $('status').textContent = `${note}성공: 전체 ${body.totalCount}건 중 ${items.length}건 표시`
+  for (const it of items) {
+    const src = it.firstimage || it.originimgurl
+    const card = el('div', null, 'item'), text = el('div', null, 'body')
+    let pic = el('div', '이미지 없음', 'noimg')
+    if (src) { pic = el('img'); pic.alt = ''; pic.src = src.replace(/^http:\/\//i, 'https://') }
+    text.append(el('b', it.title || it.name || it.imgname || it.contentid || '항목'))
+    text.append(el('span', it.addr1 || it.code || ''))
+    if (it.contentid) {
+      text.append(el('div', 'contentid ' + it.contentid))
+      const btn = el('button', '상세 조회', 'ghost')
+      btn.addEventListener('click', () => {
+        $('op').value = 'detailCommon2'; renderForm()
+        $('p_contentId').value = it.contentid; showUrl(); send()
+      })
+      text.append(btn)
+    }
+    card.append(pic, text); $('cards').append(card)
+  }
+}
+
+async function send() {
+  const key = $('key').value.trim()
+  if (!key) { $('status').textContent = '인증키를 먼저 입력하세요.'; $('key').focus(); return }
+  const missing = OPS.find((o) => o[0] === $('op').value)[2].split(',')
+    .filter((n) => n.endsWith('*') && !$('p_' + n.slice(0, -1)).value.trim())
+  if (missing.length) { $('status').textContent = '필수값을 입력하세요: ' + missing.join(', '); return }
+  $('status').textContent = '불러오는 중…'; $('cards').textContent = ''; $('out').textContent = ''
+  try {
+    const res = await fetch(buildUrl(key))
+    const text = await res.text()
+    try { showData(JSON.parse(text), '') }
+    catch { $('status').textContent = `실패: JSON이 아닌 응답 (HTTP ${res.status})`; $('out').textContent = text }
+  } catch (e) {
+    $('status').textContent = '실패: 네트워크 또는 CORS 오류 (' + e.message + ')'
+  }
+}
+
+$('op').addEventListener('change', renderForm)
+$('send').addEventListener('click', send)
+$('sample').addEventListener('click', () => showData({ response: { header: { resultCode: '0000', resultMsg: 'OK' }, body: {
+  items: { item: [
+    { contentid: '126508', contenttypeid: '12', title: '경복궁', addr1: '서울특별시 종로구 사직로 161', firstimage: '', mapx: '126.9769', mapy: '37.5796', lDongRegnCd: '11' },
+    { contentid: '0000000', contenttypeid: '12', title: '예시 여행지', addr1: '예시 주소', firstimage: '', mapx: '127.0', mapy: '37.5', lDongRegnCd: '11' },
+  ] }, numOfRows: 2, pageNo: 1, totalCount: 2 } } }, '[예시 데이터, 실제 호출 아님] '))
+renderForm()
+</script>
+</body>
+</html>

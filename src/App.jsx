@@ -1,18 +1,16 @@
-import { useEffect, useMemo, useState } from 'react'
-import { places } from './data/tours.js'
+import { useEffect, useState } from 'react'
+import { usePlaces } from './data/usePlaces.js'
 import PlaceCard from './components/PlaceCard.jsx'
 import PlaceDetail from './components/PlaceDetail.jsx'
 import './App.css'
 
-// 찜 목록은 TourAPI의 contentid(문자열)로 저장한다. 옛 형식(숫자 id)과 섞이지 않게 키를 새로 만들었다.
-const STORAGE_KEY = 'myhome-liked-v2'
-const VALID_IDS = new Set(places.map((p) => p.id))
-const RECOMMENDED = places.slice(0, 3)
+// 목록을 나눠 불러오므로 찜은 id가 아니라 여행지 정보째 저장한다.
+const STORAGE_KEY = 'myhome-liked-v3'
 
 function loadLiked() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY))
-    return Array.isArray(saved) ? saved.filter((id) => VALID_IDS.has(id)) : []
+    return Array.isArray(saved) ? saved.filter((p) => p?.id && p.name) : []
   } catch {
     return []
   }
@@ -21,48 +19,58 @@ function loadLiked() {
 function App() {
   const [query, setQuery] = useState('')
   const [tab, setTab] = useState('all') // 'all' | 'liked'
-  const [selectedId, setSelectedId] = useState(null)
+  const [selected, setSelected] = useState(null)
   const [liked, setLiked] = useState(loadLiked)
+  const list = usePlaces(query)
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(liked))
   }, [liked])
 
-  const toggleLike = (id) =>
-    setLiked((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
+  const likedIds = new Set(liked.map((p) => p.id))
+  const toggleLike = (id) => {
+    const place = [selected, ...list.items, ...list.recommended, ...liked].find((p) => p?.id === id)
+    setLiked((prev) => (prev.some((p) => p.id === id) ? prev.filter((p) => p.id !== id) : [...prev, place]))
+  }
 
   const keyword = query.trim().toLowerCase()
-  const results = useMemo(() => {
-    const base = tab === 'liked' ? places.filter((p) => liked.includes(p.id)) : places
-    if (!keyword) return base
-    return base.filter((p) => `${p.name} ${p.region} ${p.address}`.toLowerCase().includes(keyword))
-  }, [keyword, tab, liked])
+  const isAll = tab === 'all'
+  const likedResults = keyword
+    ? liked.filter((p) => `${p.name} ${p.region} ${p.address}`.toLowerCase().includes(keyword))
+    : liked
+  const results = isAll ? list.items : likedResults
 
-  const selected = places.find((p) => p.id === selectedId)
-  const likedEmpty = tab === 'liked' && !keyword && results.length === 0
-  const noResult = results.length === 0 && !likedEmpty
-  const shown = noResult ? RECOMMENDED : results
+  const loading = isAll && list.loading
+  const failed = isAll && !loading && list.error !== ''
+  const likedEmpty = !isAll && !keyword && results.length === 0
+  const noResult = !loading && !failed && !likedEmpty && results.length === 0
+  const shown = noResult ? list.recommended : results
 
-  const summary = noResult
-    ? '검색 결과 0곳'
-    : keyword
-      ? `검색 결과 ${results.length}곳`
-      : `${results.length}곳의 여행지`
+  const summary = loading && results.length === 0
+    ? '불러오는 중…'
+    : failed && results.length === 0
+      ? ''
+      : noResult
+        ? '검색 결과 0곳'
+        : keyword
+          ? `검색 결과 ${isAll ? list.total.toLocaleString() : results.length}곳`
+          : `${isAll ? list.total.toLocaleString() : results.length}곳의 여행지`
 
   return (
     <div className="app">
       <header className="topbar">
         <div className="inner">
           <div className="brand">주말 국내 관광지</div>
-          <span className="topbar-note">샘플 여행지 {places.length}곳을 담았어요. 공공데이터 연동은 다음 단계에서 해요.</span>
+          <span className="topbar-note">한국관광공사 TourAPI의 여행 정보를 보여 드려요.</span>
         </div>
       </header>
 
       {selected ? (
         <PlaceDetail
+          key={selected.id}
           place={selected}
-          liked={liked.includes(selected.id)}
-          onBack={() => setSelectedId(null)}
+          liked={likedIds.has(selected.id)}
+          onBack={() => setSelected(null)}
           onToggleLike={toggleLike}
         />
       ) : (
@@ -89,14 +97,14 @@ function App() {
           <section className="inner content">
             <div className="toolbar">
               <div className="tabs" role="tablist">
-                <button role="tab" aria-selected={tab === 'all'} className={tab === 'all' ? 'active' : ''} onClick={() => setTab('all')}>
-                  전체 {places.length}
+                <button role="tab" aria-selected={isAll} className={isAll ? 'active' : ''} onClick={() => setTab('all')}>
+                  전체
                 </button>
-                <button role="tab" aria-selected={tab === 'liked'} className={tab === 'liked' ? 'active' : ''} onClick={() => setTab('liked')}>
+                <button role="tab" aria-selected={!isAll} className={isAll ? '' : 'active'} onClick={() => setTab('liked')}>
                   찜한 여행지 {liked.length}
                 </button>
               </div>
-              <span className="summary">{summary}</span>
+              <span className="summary" role="status">{summary}</span>
             </div>
 
             {noResult && (
@@ -104,11 +112,11 @@ function App() {
                 <div className="notice">
                   <div>
                     <strong>검색 결과가 없습니다</strong>
-                    <span>다른 지역이나 이름으로 다시 검색하거나, 아래 추천 여행지를 둘러보세요.</span>
+                    <span>다른 지역이나 이름으로 다시 검색해 보세요.</span>
                   </div>
                   <button className="pill" onClick={() => setQuery('')}>검색어 지우기</button>
                 </div>
-                <h2 className="recommend-title">이런 곳은 어떠세요?</h2>
+                {shown.length > 0 && <h2 className="recommend-title">이런 곳은 어떠세요?</h2>}
               </>
             )}
 
@@ -124,18 +132,34 @@ function App() {
                 <PlaceCard
                   key={p.id}
                   place={p}
-                  liked={liked.includes(p.id)}
-                  onOpen={(place) => setSelectedId(place.id)}
+                  liked={likedIds.has(p.id)}
+                  onOpen={setSelected}
                   onToggleLike={toggleLike}
                 />
               ))}
             </ul>
+
+            {failed && (
+              <div className="notice" role="alert">
+                <div>
+                  <strong>여행지를 불러오지 못했습니다</strong>
+                  <span>{list.error}</span>
+                </div>
+                <button className="pill" onClick={list.retry}>다시 시도</button>
+              </div>
+            )}
+
+            {isAll && list.hasMore && !failed && (
+              <button className="pill more" onClick={list.loadMore} disabled={list.loading}>
+                {list.loading ? '불러오는 중…' : '더 보기'}
+              </button>
+            )}
           </section>
         </main>
       )}
 
       <footer className="footer">
-        <div className="inner">여행지 정보는 직접 만든 샘플 데이터입니다. 찜 목록은 이 브라우저에만 저장됩니다.</div>
+        <div className="inner">여행지 정보·사진 제공: 한국관광공사. 찜 목록은 이 브라우저에만 저장됩니다.</div>
       </footer>
     </div>
   )

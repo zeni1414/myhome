@@ -22,3 +22,14 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Backend
+backend/.venv/
+backend/.env
+__pycache__/
+.pytest_cache/
+
+# 환경 변수 파일은 예시만 커밋한다
+.env
+.env.*
+!.env.example

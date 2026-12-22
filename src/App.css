@@ -27,6 +27,8 @@
 
 .pill { height: 44px; padding: 0 18px; border-radius: 6px; font-size: 15px; font-weight: 500; color: var(--sign); background: #fff; border: 2px solid var(--sign); }
 .pill:hover { background: #f1e9e3; }
+.more { align-self: center; min-width: 200px; }
+.pill:disabled { opacity: 0.6; }
 
 .notice { background: #fff; border: 2px solid var(--sign); border-radius: 6px; padding: 22px 26px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .notice strong { display: block; font-size: 18px; }
