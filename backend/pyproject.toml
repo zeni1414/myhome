@@ -1,0 +1,20 @@
+# Cloudflare Workers에 올릴 때 쓰는 설정(pywrangler). 내 컴퓨터 테스트는 requirements.txt를 씁니다.
+[project]
+name = "myhome-api"
+version = "0.1.0"
+requires-python = ">=3.13"
+dependencies = [
+    "argon2-cffi",
+    "fastapi",
+    "httpx",
+    "pillow",
+    "pydantic-settings",
+    "pyjwt",
+    "python-multipart",
+]
+
+[dependency-groups]
+dev = [
+    "workers-py",
+    "workers-runtime-sdk",
+]

@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import PlacePicker from '../components/PlacePicker.jsx'
 import { fileUrl, request } from '../data/api.js'
 import { CATEGORIES } from '../data/board.js'
+import { shrinkImage } from '../data/shrinkImage.js'
 import { fetchPlaceDetail } from '../data/tours.js'
 import { useLoad } from '../data/useLoad.js'
 
@@ -57,13 +58,14 @@ function PostForm({ post, initialPlace }) {
   const [sending, setSending] = useState(false)
   const bind = (name) => ({ id: name, value: form[name], onChange: (e) => setForm({ ...form, [name]: e.target.value }) })
 
-  const addFiles = (e) => {
-    const picked = [...e.target.files]
+  const addFiles = async (e) => {
+    const chosen = [...e.target.files]
     e.target.value = ''
-    if (kept.length + files.length + picked.length > MAX_IMAGES) return setError(`사진은 ${MAX_IMAGES}장까지 올릴 수 있습니다.`)
+    if (kept.length + files.length + chosen.length > MAX_IMAGES) return setError(`사진은 ${MAX_IMAGES}장까지 올릴 수 있습니다.`)
+    const picked = await Promise.all(chosen.map(shrinkImage))
     if (picked.some((f) => f.size > MAX_BYTES)) return setError('사진은 한 장에 5MB까지 올릴 수 있습니다.')
     setError('')
-    setFiles([...files, ...picked])
+    setFiles((current) => [...current, ...picked].slice(0, MAX_IMAGES - kept.length))
   }
 
   const submit = async (e) => {
@@ -111,7 +113,7 @@ function PostForm({ post, initialPlace }) {
         <label htmlFor="place-search">여행지 연결(선택)</label>
         <PlacePicker value={place} onChange={setPlace} />
 
-        <label htmlFor="images">사진(최대 {MAX_IMAGES}장, 장당 5MB)</label>
+        <label htmlFor="images">사진(최대 {MAX_IMAGES}장, 큰 사진은 자동으로 줄여요)</label>
         <input id="images" type="file" accept="image/jpeg,image/png,image/webp" multiple onChange={addFiles} />
         <ul className="files">
           {kept.map((image) => (

@@ -2,17 +2,13 @@ import io
 
 import httpx
 import pytest
+from fakes import MemoryDb, MemoryStorage
 from fastapi.testclient import TestClient
 from PIL import Image
-from sqlalchemy.orm import sessionmaker
-from sqlalchemy.pool import StaticPool
-from sqlalchemy import create_engine
 
 from app.db import get_db
 from app.main import app
-from app.models import Base
-from app.services.security import limiter
-from app.services.storage import LocalStorage, get_storage
+from app.services.storage import get_storage
 from app.services.tour_api import TourApi, get_tour_api
 
 
@@ -22,28 +18,26 @@ def tour_handler(request):
 
 
 @pytest.fixture
-def uploads(tmp_path):
-    return tmp_path
+def db():
+    return MemoryDb()
 
 
 @pytest.fixture
-def client(uploads):
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
-    Base.metadata.create_all(engine)
-    session = sessionmaker(engine, expire_on_commit=False)
+def uploads():
+    return MemoryStorage()
 
-    def db():
-        with session() as s:
-            yield s
 
+@pytest.fixture
+def client(db, uploads):
     tour = TourApi("k", transport=httpx.MockTransport(tour_handler))
     app.dependency_overrides = {
-        get_db: db,
-        get_storage: lambda: LocalStorage(uploads),
+        get_db: lambda: db,
+        get_storage: lambda: uploads,
         get_tour_api: lambda: tour,
     }
-    limiter.reset()
-    yield TestClient(app)
+    test_client = TestClient(app)
+    test_client.db = db
+    yield test_client
     app.dependency_overrides.clear()
 
 
@@ -57,7 +51,7 @@ FORM = {"category": "review", "password": "1234", "title": "제목", "content": 
 
 
 def write(client, files=None, **over):
-    limiter.reset()
+    client.db.tables.pop("rate_events", None)
     return client.post("/api/posts", data=FORM | over, files=files)
 
 
@@ -67,8 +61,8 @@ def test_post_lifecycle(client, uploads):
     post = created.json()
     assert post["nickname"] == "익명" and post["place_name"] == "테스트 여행지" and post["has_image"]
     assert "password" not in created.text
-    saved = next(uploads.iterdir())
-    with Image.open(saved) as image:
+    saved = next(iter(uploads.files))
+    with Image.open(io.BytesIO(uploads.files[saved])) as image:
         assert image.format == "WEBP" and image.size == (1600, 800)
 
     listed = client.get("/api/posts", params={"category": "review", "keyword": "제", "place_id": "1"}).json()
@@ -80,10 +74,10 @@ def test_post_lifecycle(client, uploads):
     edit = FORM | {"title": "새 제목", "password": "wrong"}
     assert client.patch(url, data=edit).status_code == 403
     edited = client.patch(url, data=edit | {"password": "1234"}, files=[png("blue")]).json()
-    assert edited["title"] == "새 제목" and len(edited["images"]) == 1 and not saved.exists()
+    assert edited["title"] == "새 제목" and len(edited["images"]) == 1 and saved not in uploads.files
 
     assert client.post(f"{url}/delete", json={"password": "1234"}).status_code == 200
-    assert client.get(url).status_code == 404 and not list(uploads.iterdir())
+    assert client.get(url).status_code == 404 and not uploads.files
 
 
 def test_validation_and_limits(client):
@@ -139,3 +133,21 @@ def test_reports_and_admin(client, monkeypatch):
     assert client.get("/api/admin/reports", headers=auth).json()["total"] == 0
     client.patch(f"/api/admin/posts/{post_id}", json={"action": "delete"}, headers=auth)
     assert client.get(f"/api/posts/{post_id}").status_code == 404
+
+
+def test_ready_photo_is_kept_and_location_is_removed(client, uploads):
+    def jpeg(**options):
+        out = io.BytesIO()
+        Image.new("RGB", (800, 600), "red").save(out, "JPEG", **options)
+        return out.getvalue()
+
+    ready = jpeg()
+    assert write(client, files=[("images", ("a.jpg", ready, "image/jpeg"))]).status_code == 201
+    assert list(uploads.files.values()) == [ready]
+
+    exif = Image.Exif()
+    exif[0x010F] = "camera"
+    uploads.files.clear()
+    assert write(client, files=[("images", ("b.jpg", jpeg(exif=exif), "image/jpeg"))]).status_code == 201
+    with Image.open(io.BytesIO(next(iter(uploads.files.values())))) as image:
+        assert image.format == "WEBP" and not image.getexif()

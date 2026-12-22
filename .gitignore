@@ -37,3 +37,9 @@ __pycache__/
 # 로컬 DB와 첨부 사진
 backend/local.db
 backend/uploads/
+
+# Cloudflare
+.wrangler/
+.dev.vars
+backend/.venv-worker/
+backend/python_modules/

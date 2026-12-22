@@ -1,0 +1,12 @@
+{
+  // 화면(빌드 결과 dist/)만 올립니다. Cloudflare Pages가 합쳐진 Workers의 정적 파일 방식입니다.
+  "name": "myhome",
+  "compatibility_date": "2026-09-01",
+  "assets": {
+    "directory": "./dist",
+    // /board 같은 주소를 새로고침해도 화면이 열리게 합니다.
+    "not_found_handling": "single-page-application"
+  },
+  "triggers": { "crons": [] },
+  "observability": { "enabled": true }
+}

@@ -22,7 +22,7 @@ export async function request(path, { method = 'GET', json, form, token, signal 
   return data
 }
 
-// 내 컴퓨터에 저장한 사진은 백엔드 기준 상대 주소로 온다.
+// 백엔드 기준 상대 주소로 온 사진은 API 주소를 붙인다.
 export const fileUrl = (url) => (url.startsWith('/') ? `${API_URL}${url}` : url)
 
 // 공감 중복 확인용 브라우저 임의 ID

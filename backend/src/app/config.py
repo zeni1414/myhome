@@ -3,7 +3,7 @@ from pathlib import Path
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-BACKEND_DIR = Path(__file__).resolve().parents[1]
+BACKEND_DIR = Path(__file__).resolve().parents[2]
 
 
 class Settings(BaseSettings):
@@ -18,9 +18,7 @@ class Settings(BaseSettings):
     # 쉼표로 여러 주소를 적는다.
     allowed_origins: str = "http://localhost:5173"
 
-    # 비워 두면 내 컴퓨터의 SQLite 파일을 쓴다. Supabase는 Session pooler 주소를 넣는다.
-    database_url: str = f"sqlite:///{(BACKEND_DIR / 'local.db').as_posix()}"
-    # 둘 다 있으면 사진을 Supabase Storage에, 없으면 backend/uploads에 저장한다.
+    # 게시판 데이터와 첨부 사진을 저장하는 Supabase
     supabase_url: str = ""
     supabase_service_key: str = ""
 
@@ -32,15 +30,17 @@ class Settings(BaseSettings):
     def origins(self) -> list[str]:
         return [o.strip().rstrip("/") for o in self.allowed_origins.split(",") if o.strip()]
 
-    @property
-    def sqlalchemy_url(self) -> str:
-        # Supabase가 보여 주는 postgresql:// 주소를 psycopg 드라이버용으로 바꾼다.
-        for prefix in ("postgresql://", "postgres://"):
-            if self.database_url.startswith(prefix):
-                return "postgresql+psycopg://" + self.database_url[len(prefix):]
-        return self.database_url
+
+def worker_values() -> dict:
+    """Cloudflare Workers에서는 설정값이 .env 파일 대신 Worker의 변수·비밀값으로 들어온다."""
+    try:
+        from workers import env
+    except ImportError:
+        return {}
+    values = {name: getattr(env, name.upper(), None) for name in Settings.model_fields}
+    return {name: str(value) for name, value in values.items() if value}
 
 
 @lru_cache
 def get_settings() -> Settings:
-    return Settings()
+    return Settings(**worker_values())

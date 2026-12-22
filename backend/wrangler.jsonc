@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "myhome-api",
+  "main": "src/worker.py",
+  // 이 날짜면 Python 3.13으로 실행됩니다(scripts/vendor.sh와 맞춰야 합니다).
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["python_workers"],
+  // 비밀이 아닌 설정. 인증키·비밀번호는 여기에 적지 말고 `wrangler secret`으로 넣습니다.
+  "vars": {
+    "ALLOWED_ORIGINS": "https://myhome.genis1414.workers.dev,http://localhost:5173"
+  },
+  // 데이터베이스(Supabase 서울)와 TourAPI 가까이에서 실행합니다.
+  "placement": { "region": "aws:ap-northeast-2" },
+  // 매일 03:17(한국 시간)에 오래된 IP 해시와 횟수 기록을 지웁니다.
+  "triggers": { "crons": ["17 18 * * *"] },
+  "observability": { "enabled": true }
+}

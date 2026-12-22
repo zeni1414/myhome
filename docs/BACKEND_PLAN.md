@@ -19,15 +19,15 @@
 | 기능 | 댓글, 공감, 신고, 관리자 삭제, 사진 첨부(글당 3장, 장당 5MB) |
 | 관리자 | 관리자 비밀번호 + 간단한 관리 화면 |
 | 찜 | 지금처럼 브라우저(localStorage)에 저장. 서버에 두지 않음 |
-| 배포 | 화면 Cloudflare Pages, API 서버 Render, DB·사진 Supabase |
+| 배포 | 화면 Cloudflare Workers(정적 파일), API 서버 Cloudflare Workers(Python), DB·사진 Supabase |
 
 ## 3. 전체 구조
 
 ```
-브라우저 (React, Cloudflare Pages)
+브라우저 (React, Cloudflare 정적 파일)
    │  HTTPS  /api/...
    ▼
-FastAPI (Render) ──────► 한국관광공사 TourAPI
+FastAPI (Workers) ─────► 한국관광공사 TourAPI
    │
    ├──► Supabase PostgreSQL  (글, 댓글, 공감, 신고)
    └──► Supabase Storage     (첨부 사진)
@@ -35,7 +35,7 @@ FastAPI (Render) ──────► 한국관광공사 TourAPI
 
 - 인증키와 DB 접속 정보는 FastAPI 서버에만 둔다. 브라우저는 Supabase에 직접 접속하지 않는다.
 - 로컬에서는 Vite의 `/api` 프록시가 `http://localhost:8000`으로 넘긴다.
-- 배포에서는 `VITE_API_URL`(Render 주소)로 호출하고, FastAPI는 화면 주소만 CORS로 허용한다.
+- 배포에서는 `VITE_API_URL`(Workers 주소)로 호출하고, FastAPI는 화면 주소만 CORS로 허용한다.
 
 ## 4. 화면 설계
 
@@ -162,9 +162,9 @@ FastAPI (Render) ──────► 한국관광공사 TourAPI
 
 | 용도 | 선택 |
 |---|---|
-| 서버 | FastAPI, Uvicorn |
+| 서버 | FastAPI. 배포는 Cloudflare Workers(Python), 로컬은 Uvicorn |
 | 검증·설정 | Pydantic, pydantic-settings |
-| DB | SQLAlchemy 2, psycopg. 테이블 변경은 `migrations/`의 SQL로 관리 (로컬은 SQLite) |
+| DB | Supabase PostgreSQL을 REST(HTTPS)로 호출. Workers에서는 DB 드라이버를 쓸 수 없다. 테이블 변경은 `migrations/`의 SQL로 관리 |
 | 외부 호출 | httpx |
 | 사진 | Pillow, python-multipart, Supabase Storage |
 | 보안 | argon2-cffi, PyJWT |
@@ -172,15 +172,17 @@ FastAPI (Render) ──────► 한국관광공사 TourAPI
 
 ```
 backend/
-  app/
+  src/worker.py      # Workers 시작점, 하루 한 번 정리
+  src/app/
     main.py          # 앱, CORS, 오류 형식
     config.py        # 환경 변수
-    db.py  models.py  schemas.py
+    db.py  schemas.py
     routers/         # places.py, posts.py, comments.py, reports.py, admin.py
     services/        # tour_api.py, storage.py, security.py
   migrations/
   tests/
-  requirements.txt
+  pyproject.toml  wrangler.jsonc   # Workers 배포 설정
+  requirements-local.txt
   .env.example
 ```
 
@@ -190,8 +192,8 @@ TourAPI 응답은 서버 메모리에 캐시한다(목록 1시간, 상세·지�
 
 | 위치 | 이름 |
 |---|---|
-| FastAPI(Render) | `TOUR_API_KEY`, `DATABASE_URL`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ADMIN_PASSWORD`, `JWT_SECRET`, `IP_HASH_SALT`, `ALLOWED_ORIGINS` |
-| 화면(Cloudflare) | `VITE_API_URL` |
+| FastAPI(Workers) | `TOUR_API_KEY`, `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `ADMIN_PASSWORD`, `JWT_SECRET`, `IP_HASH_SALT`, `ALLOWED_ORIGINS` |
+| 화면(빌드할 때) | `VITE_API_URL` |
 
 값은 `.env`(커밋 금지)와 각 서비스의 설정 화면에 직접 넣는다.
 
@@ -205,17 +207,17 @@ TourAPI 응답은 서버 메모리에 캐시한다(목록 1시간, 상세·지�
 | 4 | 게시판 화면, 라우터 | 목록 → 글쓰기 → 상세 → 댓글 흐름 동작 |
 | 5 | 사진 첨부, 공감, 여행지 연결 | 여행지 상세에 관련 글 표시 |
 | 6 | 신고, 관리자 화면, 도배 방지 | 신고한 글을 관리자가 숨김 처리 |
-| 7 | Render·Supabase·Cloudflare 배포 | 배포 주소에서 전체 흐름 확인 |
+| 7 | Cloudflare(Workers·Pages) 배포 | 배포 주소에서 전체 흐름 확인 |
 
-**진행 상황(2026-12-22):** 1~6단계 구현. Supabase 프로젝트 `myhome`(서울)에 테이블과 사진 저장소를 만들었고, `backend/.env`에 접속 정보를 넣으면 연결된다. 7단계(배포)는 남았다. 배포 때는 `react-router` 주소가 새로고침해도 열리는지와, 프록시 뒤에서 실제 방문자 IP를 받는지(Uvicorn `--proxy-headers`)를 확인한다.
+**진행 상황(2026-12-22):** 1~6단계 구현. Supabase 프로젝트 `myhome`(서울)에 테이블과 사진 저장소를 만들었고, `backend/.env`에 접속 정보를 넣으면 연결된다. 7단계(배포)도 마쳤다. 화면 https://myhome.genis1414.workers.dev (Pages가 합쳐진 Workers 정적 파일 방식), API https://myhome-api.genis1414.workers.dev . API Worker는 `placement`로 서울 근처에서 실행한다(먼 곳에서는 TourAPI 연결이 자주 실패했다).
 
 ## 10. 무료 요금제에서 알아둘 점
 
 아래 수치는 바뀔 수 있으니 가입할 때 확인한다.
 
-- **Render 무료:** 한동안(약 15분) 요청이 없으면 잠들고, 다음 첫 요청이 1분 가까이 걸릴 수 있다. 화면에 "서버를 깨우는 중" 안내가 필요하다. 서버에 저장한 파일은 사라지므로 사진은 Storage에 둔다.
+- **Cloudflare Workers 무료:** 하루 10만 요청. 요청당 계산 시간 제한(10ms)이 짧아, 비밀번호 확인이나 사진 처리에서 초과하면 유료(월 5달러)가 필요할 수 있다.
 - **Supabase 무료:** DB 500MB, 저장 공간 1GB 수준. 일주일가량 사용이 없으면 프로젝트가 일시 정지될 수 있다. 사진을 약 300KB로 줄이면 3,000장 안팎이다.
-- **DB 접속:** Render에서는 Supabase의 Session pooler 주소를 쓴다(직접 접속 주소는 IPv6만 지원).
+- **메모리:** Workers는 128MB라서 화면이 사진을 1600px로 줄여 올리고, 서버는 1,600만 화소까지만 받는다.
 
 ## 11. 이번에 만들지 않는 것
 

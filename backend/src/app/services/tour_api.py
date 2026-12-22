@@ -84,7 +84,7 @@ class TourApi:
 _client: TourApi | None = None
 
 
-def get_tour_api() -> TourApi:
+async def get_tour_api() -> TourApi:
     global _client
     if _client is None:
         _client = TourApi(get_settings().tour_api_key)

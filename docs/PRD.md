@@ -50,7 +50,7 @@ React + Vite 화면(`frontend/`)과 FastAPI 서버(`backend/`). 여행지 정보
 - 주소 검색
 
 ## 8. 배포
-GitHub 저장소(`zeni1414/myhome`)의 화면은 Cloudflare Pages에, FastAPI(`backend/`)는 Render에 배포한다([백엔드 기획](BACKEND_PLAN.md)). 화면에는 `VITE_API_URL`, 서버에는 `TOUR_API_KEY`와 `ALLOWED_ORIGINS`를 설정한다. Cloudflare 루트 폴더 `frontend`, 빌드 명령 `npm run build`, 출력 폴더 `dist`. **아직 배포하지 않았다.**
+화면과 FastAPI(`backend/`)를 각각 Cloudflare Workers에 배포한다([백엔드 기획](BACKEND_PLAN.md)). 화면은 `npm run deploy`, 서버는 `wrangler deploy`로 직접 올린다. **2026-12-22에 배포했다:** 화면 https://myhome.genis1414.workers.dev , API https://myhome-api.genis1414.workers.dev
 
 ## 9. 알려진 한계
 - 찜은 기기·브라우저를 바꾸면 사라진다. 저장 키는 `myhome-liked-v3`이며 값은 여행지 정보 배열이다(찜한 시점의 정보).
